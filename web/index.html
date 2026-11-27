@@ -81,6 +81,9 @@ audio{flex:1;min-width:250px;height:38px}
 const NAMES=["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
 let data=[],bySurah=new Map(),curSurah=null,curIdx=-1,filtered=[],texts={};
 const $=id=>document.getElementById(id),audio=$('audio');
+// Same recitation flow as the Android app: isti'adha on first play,
+// basmalah at the start of every surah. Both live in the audio files.
+let playPos=-1, firstPlay=true, shownSurah=-1;
 function showAyah(x){
   const s=String(x.surah).padStart(4,'0'), f=String(x.file).padStart(3,'0');
   const t=texts[s+':'+f];
@@ -124,17 +127,37 @@ function render(){
   }).join(''):'<div class="empty">لا نتائج</div>';
   $('list').onclick=e=>{const r=e.target.closest('.row');if(r)play(+r.dataset.i);};
 }
+function introOf(surah, which){
+  return data.find(x=>x.surah===surah && x.file===which);
+}
+function showIntro(x,label,arabicText){
+  $('ayah-ref').textContent=`${NAMES[x.surah-1]||'سورة '+x.surah} • ${label}`;
+  $('ayah-text').textContent=arabicText; $('ayah-plain').textContent='';
+  $('now').textContent=`${NAMES[x.surah-1]||''} • ${label}`;
+}
 function play(i){
   const x=pool[i];if(!x)return;
   playPos=i;
   curIdx=bySurah.get(x.surah).indexOf(x);
-  audio.src=x.url;audio.play().catch(()=>{});
-  $('now').textContent=`${NAMES[x.surah-1]||''} • ${x.label}`;
-  showAyah(x);
+  // Chain: first play -> isti'adha; new surah -> basmalah; then the ayah.
+  const dua=firstPlay && introOf(1,'000');
+  const bas=shownSurah!==x.surah && introOf(x.surah,'001');
+  const chain=[];
+  if(dua){chain.push({x:dua,label:'الاستعاذة',text:'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ'});}
+  if(bas){chain.push({x:bas,label:'البسملة',text:'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'});}
+  chain.push({x,label:x.label,text:null});
+  firstPlay=false; shownSurah=x.surah;
+  playChain(chain,0);
   [...$('list').children].forEach((r,k)=>r.classList.toggle('on',k===filtered.indexOf(x)));
 }
-let playPos=-1;
-audio.onended=()=>{if(playPos+1<pool.length)play(playPos+1);};
+function playChain(chain,k){
+  const it=chain[k];if(!it)return;
+  const x=it.x;
+  audio.src=x.url;audio.play().catch(()=>{});
+  if(it.text) showIntro(x,it.label,it.text); else showAyah(x);
+  $('now').textContent=`${NAMES[x.surah-1]||''} • ${it.label}`;
+  audio.onended=()=>{if(k+1<chain.length)playChain(chain,k+1);else if(playPos+1<pool.length)play(playPos+1);};
+}
 $('prev').onclick=()=>{if(playPos>0)play(playPos-1);};
 $('next').onclick=()=>{if(playPos+1<pool.length)play(playPos+1);};
 document.onkeydown=e=>{
