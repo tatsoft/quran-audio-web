@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Quran-Audio-Server</Name>
+  <Repository>nginx:alpine</Repository>
+  <Registry>https://hub.docker.com/_/nginx/</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support/>
+  <Project/>
+  <ReadMe/>
+  <Icon>/mnt/user/appdata/quran-audio/icon.svg</Icon>
+  <Overview>Quran audio streaming server for the Ayat Android TV add-on. Serves the MP3 files from /mnt/user/media/ayatq with HTTP Range support (seek/pause/resume).</Overview>
+  <Category>MediaServer:Audio</Category>
+  <WebUI>http://[IP]:8100/web/</WebUI>
+  <TemplateURL/>
+  <Icon/>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Audio Files" Target="/usr/share/nginx/html/ayatq" Default="/mnt/user/media/ayatq" Mode="ro" Description="Quran MP3 folders (0001/000.mp3 ... 0114/xxx.mp3) + quran-index.json" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/media/ayatq</Config>
+  <Config Name="Nginx Config" Target="/etc/nginx/conf.d/default.conf" Default="/mnt/user/appdata/quran-audio/nginx.conf" Mode="ro" Description="Custom nginx config with Range streaming on /ayatq/" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/quran-audio/nginx.conf</Config>
+  <Port>
+    <Name>Audio HTTP</Name>
+    <Target>8080</Target>
+    <Published>8100</Published>
+    <Protocol>tcp</Protocol>
+  </Port>
+  <TailscaleStateDir/>
+</Container>

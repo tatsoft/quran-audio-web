@@ -1,0 +1,18 @@
+version: "2.1"
+
+services:
+  quran-audio:
+    image: nginx:alpine
+    container_name: quran-audio
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      # Quran audio files (surah subfolders + index.json)
+      - /mnt/user/media/ayatq:/usr/share/nginx/html/ayatq:ro
+      # Index + config (attached to the path)
+      - /mnt/user/media/ayatq/quran-index.json:/usr/share/nginx/html/ayatq/quran-index.json:ro
+      - /mnt/user/media/ayatq/quran-config.json:/usr/share/nginx/html/ayatq/quran-config.json:ro
+    labels:
+      - "traefik.enable=false"
+    security_opt:
+      - no-new-privileges:true

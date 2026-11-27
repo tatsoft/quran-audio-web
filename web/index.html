@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تلاوة القرآن الكريم</title>
+<style>
+:root{--bg:#071410;--card:#0e211a;--gold:#e8c87a;--green:#5fd0a0;--muted:#9db5a8;--line:#1d3a2c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 0,#103124,#060f0c 65%);color:#eef6f1;
+  font-family:"Noto Naskh Arabic","Amiri",Tahoma,Arial,sans-serif;min-height:100vh}
+header{padding:20px 18px 14px;text-align:center;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:24px;color:var(--gold);font-weight:600}
+.sub{color:var(--muted);font-size:13px;margin-top:5px}
+.wrap{max-width:900px;margin:0 auto;padding:16px 16px 100px}
+.bar{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;padding:8px 12px;margin-bottom:14px}
+input{flex:1;min-width:0;background:#0a1a14;border:1px solid var(--line);border-radius:10px;
+  color:#fff;padding:9px 12px;font:inherit;outline:none}
+input:focus{border-color:var(--gold)}
+.suras{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.sura{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  cursor:pointer;color:#eef6f1;text-align:right;font:inherit;transition:.15s}
+.sura:hover{border-color:var(--green)}
+.sura.on{border-color:var(--gold);background:#173a2b;box-shadow:inset 0 0 0 1px var(--gold)}
+.sura b{display:block;color:var(--gold);font-size:15px;font-weight:600}
+.sura small{color:var(--muted);font-size:12px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row.on{background:#173a2b}
+.num{width:36px;height:36px;flex:none;border-radius:50%;background:#122b20;color:var(--gold);
+  display:grid;place-items:center;font-size:13px;border:1px solid var(--line)}
+.lbl{flex:1;font-size:15px}
+.dur{color:var(--muted);font-size:12px;direction:ltr}
+.play{background:var(--gold);color:#0a1a14;border:0;border-radius:9px;padding:6px 13px;
+  cursor:pointer;font:inherit;font-size:13px;font-weight:bold}
+.player{position:fixed;bottom:0;left:0;right:0;background:#0b1f17;border-top:1px solid var(--gold);
+  padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -8px 30px #0009}
+.player .now{flex:1;min-width:180px;color:var(--gold);font-size:14px}
+audio{flex:1;min-width:250px;height:38px}
+.nav{background:#173a2b;color:var(--green);border:1px solid var(--green);border-radius:9px;
+  padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}
+.empty{text-align:center;color:var(--muted);padding:30px}
+.ayah{background:linear-gradient(160deg,#123528,#0b1f17);border:1px solid var(--gold);border-radius:16px;
+  padding:20px 22px;margin-bottom:16px;text-align:center;min-height:120px;display:flex;flex-direction:column;
+  justify-content:center;gap:8px}
+.ayah .ref{color:var(--muted);font-size:13px}
+.ayah .text{color:#f6f1e3;font-size:30px;line-height:2.1;font-weight:400;letter-spacing:.5px}
+.ayah .plain{color:var(--green);font-size:16px;opacity:.85}
+.ayah .hint{color:var(--muted);font-size:13px}
+@media(max-width:600px){h1{font-size:20px}.suras{grid-template-columns:repeat(2,1fr)}
+  .player{gap:6px}audio{width:100%;flex-basis:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>تلاوة القرآن الكريم</h1>
+  <div class="sub">يا حسين • خادم الصوت - 192.168.3.41:8100</div>
+</header>
+<div class="wrap">
+  <div class="ayah" id="ayah">
+    <div class="ref" id="ayah-ref">الآية الحالية</div>
+    <div class="text" id="ayah-text">اختر آية من القائمة لعرض نصها هنا</div>
+    <div class="plain" id="ayah-plain"></div>
+  </div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="ابحث في الآيات...">
+    <span id="stat" class="dur"></span>
+  </div>
+  <div class="suras" id="suras"></div>
+  <div class="list" id="list"><div class="empty">جارٍ تحميل التلاوة...</div></div>
+</div>
+<div class="player">
+  <button class="nav" id="prev">⏮ السابق</button>
+  <div class="now" id="now">اختر آية للاستماع</div>
+  <audio id="audio" controls preload="metadata"></audio>
+  <button class="nav" id="next">التالي ⏭</button>
+</div>
+<script>
+const NAMES=["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
+let data=[],bySurah=new Map(),curSurah=null,curIdx=-1,filtered=[],texts={};
+const $=id=>document.getElementById(id),audio=$('audio');
+function showAyah(x){
+  const s=String(x.surah).padStart(4,'0'), f=String(x.file).padStart(3,'0');
+  const t=texts[s+':'+f];
+  $('ayah-ref').textContent=`${NAMES[x.surah-1]||'سورة '+x.surah} • ${x.label}`;
+  $('ayah-text').textContent=t?t.t:'—';
+  $('ayah-plain').textContent=t?t.p:'';
+}
+fetch('texts.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(t=>{texts=t;}).catch(()=>{});
+fetch('manifest.json?v='+Date.now(), {cache:'no-store'}).then(r=>r.json()).then(m=>{
+  data=m;
+  for(const x of data){if(!bySurah.has(x.surah))bySurah.set(x.surah,[]);bySurah.get(x.surah).push(x);}
+  const surahs=[...bySurah.keys()].sort((a,b)=>a-b);
+  $('suras').innerHTML=surahs.map(s=>`<button class="sura" data-s="${s}"><b>${NAMES[s-1]||'سورة '+s}</b><small>${s} • ${bySurah.get(s).length} آية</small></button>`).join('');
+  $('suras').onclick=e=>{const b=e.target.closest('.sura');if(b)select(+b.dataset.s);};
+  $('q').oninput=render;
+  $('stat').textContent=`${data.length} ملف • ${surahs.length} سورة`;
+  select(surahs[0]);
+}).catch(e=>{$('list').innerHTML='<div class="empty">تعذّر تحميل manifest.json</div>';console.error(e);});
+function select(s){
+  curSurah=s;curIdx=-1;
+  [...$('suras').children].forEach(b=>b.classList.toggle('on',+b.dataset.s===s));
+  render();
+  const a=bySurah.get(s)||[];
+  if(a.length) $('ayah-text').textContent='اضغط ▶ لعرض الآية';
+  else $('ayah-text').textContent='لا توجد آيات';
+}
+function norm(s){return (s||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');}
+let pool=[];
+function render(){
+  const q=norm($('q').value.trim()),all=bySurah.get(curSurah)||[];
+  pool = q ? data.filter(x=>{
+    const t=texts[String(x.surah).padStart(4,'0')+':'+String(x.file).padStart(3,'0')]||{};
+    const sn=String(x.surah), z=sn.padStart(4,'0');
+    return norm(x.label).includes(q)||norm(t.t).includes(q)||norm(t.p).includes(q)||
+           sn===q||z===q||norm(NAMES[x.surah-1]||'').includes(q);
+  }).slice(0,300) : all;
+  filtered=pool;
+  $('list').innerHTML=pool.length?pool.map((x,i)=>{
+    return `<div class="row" data-i="${i}"><div class="num">${x.file==='000'?'أ':x.file}</div>`+
+      `<div class="lbl">${q?`<b>${NAMES[x.surah-1]||x.surah}</b> • `:''}${x.label}</div><div class="dur">${x.dur}</div><button class="play">▶</button></div>`;
+  }).join(''):'<div class="empty">لا نتائج</div>';
+  $('list').onclick=e=>{const r=e.target.closest('.row');if(r)play(+r.dataset.i);};
+}
+function play(i){
+  const x=pool[i];if(!x)return;
+  playPos=i;
+  curIdx=bySurah.get(x.surah).indexOf(x);
+  audio.src=x.url;audio.play().catch(()=>{});
+  $('now').textContent=`${NAMES[x.surah-1]||''} • ${x.label}`;
+  showAyah(x);
+  [...$('list').children].forEach((r,k)=>r.classList.toggle('on',k===filtered.indexOf(x)));
+}
+let playPos=-1;
+audio.onended=()=>{if(playPos+1<pool.length)play(playPos+1);};
+$('prev').onclick=()=>{if(playPos>0)play(playPos-1);};
+$('next').onclick=()=>{if(playPos+1<pool.length)play(playPos+1);};
+document.onkeydown=e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'){e.preventDefault();audio.paused?audio.play():audio.pause();}
+  if(e.code==='ArrowLeft')$('prev').click();
+  if(e.code==='ArrowRight')$('next').click();
+};
+</script>
+</body>
+</html>
