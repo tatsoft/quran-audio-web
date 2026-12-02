@@ -139,9 +139,9 @@ function play(i){
   const x=pool[i];if(!x)return;
   playPos=i;
   curIdx=bySurah.get(x.surah).indexOf(x);
-  // Chain: first play -> isti'adha; new surah -> basmalah; then the ayah.
-  const dua=firstPlay && introOf(1,'000');
-  const bas=shownSurah!==x.surah && introOf(x.surah,'001');
+  // Intros live once in /0000/; At-Tawbah keeps 001.mp3 as ayah 1 (no intro).
+  const dua=firstPlay && introOf(0,'000');
+  const bas=firstPlay && introOf(0,'001');
   const chain=[];
   if(dua){chain.push({x:dua,label:'الاستعاذة',text:'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ'});}
   if(bas){chain.push({x:bas,label:'البسملة',text:'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'});}
